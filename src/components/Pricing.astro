@@ -7,8 +7,8 @@
 // hovering or tapping a card replays a small nudge. Reduced motion, or no script, shows the finished state.
 import * as Card from '$lib/components/ui/card'
 import { Button } from '$lib/components/ui/button'
-import { SquareTerminal, Github, Check, Clock } from '@lucide/svelte'
-import { DOCS_URL, REPO } from '../data/app'
+import { SquareTerminal, ArrowRight, Check, Clock } from '@lucide/svelte'
+import { DOCS_URL, SIGN_UP_URL } from '../data/app'
 
 const plans = [
   {
@@ -23,13 +23,13 @@ const plans = [
       'Backups and restore drills included',
       'Every feature — nothing behind a tier',
     ],
-    cta: { label: 'Read the quick start', href: `${DOCS_URL}/quick-start/`, variant: 'default' as const, Icon: SquareTerminal },
+    cta: { label: 'Read the quick start', href: `${DOCS_URL}/quick-start/`, variant: 'outline' as const, Icon: SquareTerminal },
   },
   {
     name: 'Cloud',
     price: 'Free',
     term: 'during the beta',
-    soon: 'Opening soon',
+    soon: 'Beta',
     note: 'The same runner, hosted by the project.',
     features: [
       'Accounts and workspaces for a team',
@@ -37,8 +37,8 @@ const plans = [
       'A handler registry with signed calls',
       'Managed backups',
     ],
-    honest: 'Limits will be measured and published before sign-ups open.',
-    cta: { label: 'Follow progress', href: REPO, variant: 'outline' as const, Icon: Github },
+    honest: 'Free plan limits are enforced in-app and shown on your Usage page.',
+    cta: { label: 'Start free', href: SIGN_UP_URL, variant: 'default' as const, Icon: ArrowRight },
   },
 ]
 ---

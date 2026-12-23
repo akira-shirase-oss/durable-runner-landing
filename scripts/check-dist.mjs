@@ -411,6 +411,8 @@ function checkInternalLinks() {
       const raw = attr && tag.attrs.get(attr)
       if (!raw || !sameOrigin(raw) || /^(mailto|tel|data):/i.test(raw)) continue
       const url = new URL(raw, `${site}${urlOf(page.file)}`)
+      // /app and /app/... are mounted by durable-server / reverse proxy on the unified origin
+      if (url.pathname === '/app' || url.pathname.startsWith('/app/')) continue
       checked++
       const target = url.pathname === urlOf(page.file) || raw.startsWith('#') ? join(dist, page.file) : fileFor(url.pathname)
       if (!target) {
@@ -682,22 +684,25 @@ function checkFonts() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// app: Durable Runner is self-hosted — there is no hosted app or account, so no page may link to one
+// app: every page with a header links into the SaaS app (sign-in and sign-up)
 
 function checkApp() {
   let pages = 0
   for (const page of html) {
     if (!/<header/.test(page.text)) continue
     pages++
-    if (/href="[^"]*(app\.|\/studio\/|\/signin|\/signup|\/dashboard)/.test(page.text)) {
-      fail('app', `${page.file} links to a hosted app or account page; the product is self-hosted, there is none`)
+    if (!/href="[^"]*\/app\/#\/sign-in"/.test(page.text)) {
+      fail('app', `${page.file} header does not link to /app/#/sign-in`)
+    }
+    if (!/href="[^"]*\/app\/#\/sign-up"/.test(page.text)) {
+      fail('app', `${page.file} header does not link to /app/#/sign-up`)
     }
   }
-  return { pages, appUrl: null }
+  return { pages, appUrl: '/app' }
 }
 
 // ---------------------------------------------------------------------------------------------
-// pricing: the section exists, its two plans link where they say they do, and none invents a sign-up
+// pricing: the section exists, self-hosted goes to quick-start, and cloud goes to sign-up
 
 function checkPricing() {
   const home = html.find((p) => urlOf(p.file) === '/')
@@ -705,19 +710,15 @@ function checkPricing() {
   const section = /<section\b[^>]*\bid="pricing"[^>]*>[\s\S]*?<\/section>/.exec(home.text)?.[0]
   if (!section) return void fail('pricing', 'index.html has no <section id="pricing">; the nav and footer link to it')
 
-  // The section's own claims: self-hosted goes to the quick start, the cloud plan to the repository.
-  // There is no hosted app, so nothing may link to a sign-up, login or billing address.
   const hrefs = tagsOf(section)
     .filter((t) => t.name === 'a')
     .map((t) => t.attrs.get('href') ?? '')
   if (!hrefs.some((h) => /\/quick-start\/?$/.test(h))) {
     fail('pricing', 'no plan links to the docs quick start (…/quick-start/)')
   }
-  if (!hrefs.includes('https://github.com/akira-shirase-oss/durable-runner')) {
-    fail('pricing', 'the cloud plan does not link to the repository')
+  if (!hrefs.some((h) => /\/app\/#\/sign-up$/.test(h))) {
+    fail('pricing', 'the cloud plan does not link to /app/#/sign-up')
   }
-  const app = hrefs.find((h) => /sign-?up|register|log-?in|sign-?in|checkout|billing|subscribe|app\./i.test(h))
-  if (app) fail('pricing', `a plan links to ${app}; there is no hosted app or sign-up yet`)
 
   // The nav and footer both carry the section's anchor, and the anchor resolves (checked in links).
   const anchor = /<a\b[^>]*href="(?:\/#|#)pricing"/
@@ -821,8 +822,8 @@ console.log(`  seo      ok: titles, descriptions, one h1, canonicals, share card
 console.log(`  jsonld   ok: ${jsonLdBlocks} JSON-LD blocks, all valid JSON with no "<"`)
 console.log(`  code     ok: ${codeTokens} code tokens coloured by the theme, all at AA on the light and dark code surfaces`)
 console.log(`  light    ok: ${lightChecked} stylesheets and scripts: no backdrop-filter, no endless animation, no move or scroll listeners`)
-console.log(`  app      ok: ${appCheck.pages} pages checked; no hosted app or account links (the product is self-hosted)`)
-console.log(`  pricing  ok: #pricing exists, ${pricingLinks} plan links resolve to the quick start and the repository, no sign-up links`)
+console.log(`  app      ok: ${appCheck.pages} pages checked; linked to ${appCheck.appUrl} (#/sign-in and #/sign-up)`)
+console.log(`  pricing  ok: #pricing exists, ${pricingLinks} plan links resolve to quick start and /app/#/sign-up`)
 console.log(`  legal    ok: ${legalDrafts} legal draft(s) carry ${CONTACT_TOKEN}; none built, and the token ships nowhere`)
 console.log(`  fonts    ok: ${fontFaces} @font-face rules, all Google Sans Flex; no other font file or preload`)
 console.log(`  redirects ok: ${redirectRules} permanent redirects to built pages; nothing links to a retired address`)

@@ -4,14 +4,15 @@
 // (the docs pages, the repository, the changelog feed).
 import AppIcon from './AppIcon.astro'
 import { Rss } from '@lucide/svelte'
-import { DOCS_URL, REPO } from '../data/app'
+import { DOCS_URL, REPO, SIGN_IN_URL, SIGN_UP_URL } from '../data/app'
 
 const columns = [
   {
     title: 'Product',
     links: [
+      { label: 'Sign in', href: SIGN_IN_URL },
+      { label: 'Create account', href: SIGN_UP_URL },
       { label: 'Concepts', href: `${DOCS_URL}/concepts/` },
-      { label: 'Inspector', href: `${DOCS_URL}/inspector/` },
       { label: 'Pricing', href: '/#pricing' },
       { label: 'API', href: `${DOCS_URL}/api/` },
       { label: 'Changelog', href: `${DOCS_URL}/changelog/` },

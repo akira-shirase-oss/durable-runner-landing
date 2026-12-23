@@ -8,19 +8,18 @@
 // paint by the inline script in Base.astro.
 import AppIcon from './AppIcon.astro'
 import { Button } from '$lib/components/ui/button'
-import { Sun, Moon, SquareTerminal } from '@lucide/svelte'
-import { DOCS_URL, REPO } from '../data/app'
+import { Sun, Moon, ArrowRight } from '@lucide/svelte'
+import { APP_URL, DASHBOARD_URL, DOCS_URL, REPO, SIGN_IN_URL, SIGN_UP_URL } from '../data/app'
 
 const links = [
   { label: 'Docs', href: `${DOCS_URL}/` },
   { label: 'Concepts', href: `${DOCS_URL}/concepts/` },
-  { label: 'Inspector', href: `${DOCS_URL}/inspector/` },
   { label: 'Pricing', href: '/#pricing' },
   { label: 'API', href: `${DOCS_URL}/api/` },
   { label: 'Changelog', href: `${DOCS_URL}/changelog/` },
   { label: 'GitHub', href: REPO },
 ]
-const start = `${DOCS_URL}/quick-start/`
+const sameOriginApp = APP_URL.startsWith('/')
 ---
 
 <header class="sticky top-3 z-50 mt-3 max-[639px]:top-2 max-[639px]:mt-2">
@@ -64,12 +63,22 @@ const start = `${DOCS_URL}/quick-start/`
           <Moon class="theme-moon size-[17px]" strokeWidth={1.8} aria-hidden="true" />
           <Sun class="theme-sun size-[17px]" strokeWidth={1.8} aria-hidden="true" />
         </Button>
+        <a
+          href={SIGN_IN_URL}
+          data-auth-signin
+          class="hidden rounded-[12px] px-3 py-2 text-[14.5px] font-[520] leading-none text-ink transition-colors duration-150 hover:bg-[var(--c-hover)] min-[640px]:inline-flex"
+        >
+          Sign in
+        </a>
         <Button
-          href={start}
+          href={SIGN_UP_URL}
+          data-auth-cta
+          data-dashboard-href={DASHBOARD_URL}
+          data-same-origin={sameOriginApp ? '1' : '0'}
           class="max-[639px]:h-10 max-[639px]:rounded-[12px] max-[479px]:hidden"
         >
-          <SquareTerminal strokeWidth={1.8} aria-hidden="true" />
-          Get started
+          <span data-auth-cta-label>Get started</span>
+          <ArrowRight strokeWidth={1.8} aria-hidden="true" />
         </Button>
         <details class="menu relative min-[1000px]:hidden">
           <summary
@@ -90,8 +99,11 @@ const start = `${DOCS_URL}/quick-start/`
                 </li>
               ))
             }
+            <li class="min-[640px]:hidden" data-auth-signin-mobile>
+              <a href={SIGN_IN_URL} class="block rounded-xl px-3 py-2.5 text-[15px] text-ink-soft hover:bg-muted hover:text-ink">Sign in</a>
+            </li>
             <li class="min-[480px]:hidden">
-              <a href={start} class="btn-brand mt-1 block rounded-xl px-3 py-2.5 text-[15px] font-[520]">Get started</a>
+              <a href={SIGN_UP_URL} data-auth-cta-mobile data-dashboard-href={DASHBOARD_URL} class="btn-brand mt-1 block rounded-xl px-3 py-2.5 text-[15px] font-[520]">Get started</a>
             </li>
           </ul>
         </details>
@@ -140,6 +152,29 @@ const start = `${DOCS_URL}/quick-start/`
     })
     system.addEventListener('change', sync)
     sync()
+  }
+
+  // When landing and SaaS app share an origin (default "/app"), check GET /auth/session once so
+  // signed-in visitors see "Open dashboard" instead of "Sign in" / "Get started".
+  const cta = document.querySelector<HTMLAnchorElement>('[data-auth-cta]')
+  if (cta && cta.dataset.sameOrigin === '1') {
+    fetch('/auth/session', { credentials: 'same-origin' })
+      .then((res) => {
+        if (!res.ok) return
+        const dash = cta.dataset.dashboardHref
+        if (!dash) return
+        cta.href = dash
+        const label = cta.querySelector('[data-auth-cta-label]')
+        if (label) label.textContent = 'Open dashboard'
+        document.querySelector<HTMLElement>('[data-auth-signin]')?.setAttribute('hidden', '')
+        document.querySelector<HTMLElement>('[data-auth-signin-mobile]')?.setAttribute('hidden', '')
+        const mob = document.querySelector<HTMLAnchorElement>('[data-auth-cta-mobile]')
+        if (mob) {
+          mob.href = dash
+          mob.textContent = 'Open dashboard'
+        }
+      })
+      .catch(() => {})
   }
 </script>
 
